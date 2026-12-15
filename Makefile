@@ -1,4 +1,4 @@
-GCLDIR := $(if $(GCLDIR),$(GCLDIR),../gclib)
+GCLDIR := $(if $(GCLDIR),$(GCLDIR),../gclib64)
 
 SEARCHDIRS := -I. -I${GCLDIR}
 
