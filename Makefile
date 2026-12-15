@@ -1,4 +1,4 @@
-GCLDIR := $(if $(GCLDIR),$(GCLDIR),../gclib64)
+GCLDIR := $(if $(GCLDIR),$(GCLDIR),./gclib64)
 
 SEARCHDIRS := -I. -I${GCLDIR}
 
@@ -79,10 +79,10 @@ OBJS := ${GCLDIR}/GBase.o ${GCLDIR}/GArgs.o ${GCLDIR}/GFaSeqGet.o \
  
 .PHONY : all
 
-all static release debug memcheck memdebug profile gprof prof: ../gclib gffread
+all static release debug memcheck memdebug profile gprof prof: ./gclib64 gffread
 
-../gclib:
-	git clone https://github.com/gpertea/gclib.git ../gclib
+./gclib64:
+	git clone https://github.com/alekseyzimin/gclib64.git ./gclib64
 
 $(OBJS) : $(GCLDIR)/GBase.h $(GCLDIR)/gff.h
 gffread.o : gff_utils.h $(GCLDIR)/GBase.h $(GCLDIR)/gff.h
