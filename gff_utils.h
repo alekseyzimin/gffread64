@@ -15,7 +15,7 @@ extern FILE* f_out;
 extern FILE* f_w; //writing fasta with spliced exons (transcripts)
 extern FILE* f_u; //writing fasta with unspliced transcripts sequences
 
-extern int wPadding; //padding for -w option
+extern long int wPadding; //padding for -w option
 extern FILE* f_x; //writing fasta with spliced CDS
 extern FILE* f_y; //wrting fasta with translated CDS
 
@@ -25,7 +25,7 @@ extern bool TFilters;
 
 extern bool wfaNoCDS;
 
-extern int maxintron;
+extern long int maxintron;
 
 extern bool wCDSonly;
 extern bool wNConly;
@@ -38,7 +38,7 @@ enum ID_Flt_Type {
 
 extern ID_Flt_Type IDflt;
 
-extern int minLen; //minimum transcript length
+extern long int minLen; //minimum transcript length
 extern bool validCDSonly; // translation with no in-frame STOP
 extern bool bothStrands; //for single-exon mRNA validation, check the other strand too
 extern bool altPhases; //if original phase fails translation validation,
@@ -97,9 +97,9 @@ extern GRangeParser* fltJunction;
 
 class SeqInfo { //populated from the -s option of gffread
  public:
-  int len;
+  long int len;
   char* descr;
-  SeqInfo( int l, char* s): len(l), descr(NULL) {
+  SeqInfo( long int l, char* s): len(l), descr(NULL) {
     if (s!=NULL)
       descr=Gstrdup(s);
   }
@@ -123,12 +123,12 @@ class RefTran {
 
 extern GFastaDb gfasta;
 extern GHash<SeqInfo*> seqinfo;
-extern GHash<int> isoCounter; //counts the valid isoforms
+extern GHash<long int> isoCounter; //counts the valid isoforms
 extern GHash<RefTran*> reftbl;
 
 char* getSeqDescr(char* seqid);
 char* getSeqName(char* seqid);
-int adjust_stopcodon(GffObj& gffrec, int adj, GList<GSeg>* seglst=NULL);
+long int adjust_stopcodon(GffObj& gffrec, long int adj, GList<GSeg>* seglst=NULL);
 void printTableData(FILE* f, GffObj& g, bool inFasta=false);
 
 enum ETableFieldType {
@@ -172,7 +172,7 @@ class GeneInfo;
 struct CIntronData:public GSeg {
 	char strand;//'.' < '-' < '+' (reverse ASCII order)
 	GVec<GStr> ts; //list of transcript IDs sharing this intron
-	CIntronData(uint istart, uint iend, char tstrand, const char* t_id=NULL):GSeg(istart, iend),
+	CIntronData(uint64 istart, uint64 iend, char tstrand, const char* t_id=NULL):GSeg(istart, iend),
 			strand(tstrand) {
 		if (t_id!=NULL) {
 			GStr tid(t_id);
@@ -197,8 +197,8 @@ struct CIntronData:public GSeg {
 };
 
 struct CIntronList {
-	int gseq_id;
-	uint last_t_start; //just to check if input is sorted properly!
+	long int gseq_id;
+	uint64 last_t_start; //just to check if input is sorted properly!
 	GList<CIntronData> jlst;
 	CIntronList():gseq_id(-1),last_t_start(0), jlst(true, true) {}
 	void add(GffObj& t) { //add all introns of t to jlst
@@ -206,10 +206,10 @@ struct CIntronList {
 		if (gseq_id>=0 && gseq_id!=t.gseq_id)
 			GError("Error: CIntronList::add(%s) on different ref seq!\n", t.getID());
 		gseq_id=t.gseq_id;
-		for (int i=1;i<t.exons.Count();++i) {
+		for (long int i=1;i<t.exons.Count();++i) {
 		  CIntronData* nintr = new CIntronData(t.exons[i-1]->end+1,
 				  t.exons[i]->start-1, t.strand, t.getID());
-		  int fidx=-1;
+		  long int fidx=-1;
 		  CIntronData* xintr=jlst.AddIfNew(nintr, true, &fidx);
 		  if (xintr!=nintr) {
 			  //nintr already exists,it was deallocated
@@ -226,12 +226,12 @@ struct CIntronList {
 	void print(FILE* f) {
 		//simple tab delimited format: chr, start, end, strand, transcriptIDs comma delimited
 		const char* gseqname=GffObj::names->gseqs.getName(gseq_id);
-		for (int i=0;i<jlst.Count();++i) {
+		for (long int i=0;i<jlst.Count();++i) {
 			CIntronData& idata=*(jlst[i]);
-			fprintf(f,"%s\t%d\t%d\t%c\t",gseqname, idata.start, idata.end, idata.strand);
+			fprintf(f,"%s\t%ld\t%ld\t%c\t",gseqname, idata.start, idata.end, idata.strand);
 			if (idata.ts.Count()>1)
 				idata.ts.Sort();
-			for (int t=0;t<idata.ts.Count();t++) {
+			for (long int t=0;t<idata.ts.Count();t++) {
 				if (t) fprintf(f, ",%s", idata.ts[t].chars());
 				  else fprintf(f,  "%s", idata.ts[t].chars());
 			}
@@ -254,7 +254,7 @@ class GTData { // transcript associated data
 
 class GeneInfo {
  public:
-   int flag;
+   long int flag;
    GffObj* gf;
    GList<GStr> gene_names;
    GList<GStr> transcripts; //list of transcript IDs
@@ -328,7 +328,7 @@ class GeneInfo {
        gf->addAttr("Name", gene_names[0]->chars());
      } //has gene names
      GStr t(transcripts[0]->chars());
-     for (int i=1;i<transcripts.Count();i++) {
+     for (long int i=1;i<transcripts.Count();i++) {
           t.append(",");
           t.append(transcripts[i]->chars());
      }
@@ -336,11 +336,11 @@ class GeneInfo {
    }
 };
 class GenomicSeqData {
-  int gseq_id;
+  long int gseq_id;
  public:
   const char* gseq_name;
-  int seqreg_start; //if given by ##sequence-region comment
-  int seqreg_end;
+  long int seqreg_start; //if given by ##sequence-region comment
+  long int seqreg_end;
   GList<GffObj> gfs; //all non-transcript features -> usually gene features
   GList<GffObj> rnas; //all transcripts on this genomic sequence
   GList<GffLocus> loci; //all loci clusters
@@ -348,8 +348,8 @@ class GenomicSeqData {
   uint64 f_bases;//base coverage on forward strand
   uint64 r_bases;//base coverage on reverse strand
   uint64 u_bases;//base coverage on undetermined strand
-  //GenomicSeqData(int gid=-1):rnas(true,true,false),loci(true,true,true),
-  GenomicSeqData(int gid=-1):gseq_id(gid), gseq_name(NULL), seqreg_start(0), seqreg_end(0),
+  //GenomicSeqData(long int gid=-1):rnas(true,true,false),loci(true,true,true),
+  GenomicSeqData(long int gid=-1):gseq_id(gid), gseq_name(NULL), seqreg_start(0), seqreg_end(0),
 		  gfs(true, true, false),rnas((GCompareProc*)gfo_cmpByLoc),loci(true,true,false),
 		  tdata(false,true,false),  f_bases(0), r_bases(0), u_bases(0) {
   if (gseq_id>=0)
@@ -367,8 +367,8 @@ class GenomicSeqData {
 /* class CGeneSym {
  public:
   GStr name;
-  int freq;
-  CGeneSym(const char* n=NULL, int f=0):name(n), freq(f) { }
+  long int freq;
+  CGeneSym(const char* n=NULL, long int f=0):name(n), freq(f) { }
   bool operator<(CGeneSym& b) {
      return (freq==b.freq)? ( (name.length()==b.name.length()) ? (name<b.name) :
          (name.length()<b.name.length()) ) : ( freq>b.freq );
@@ -382,8 +382,8 @@ void printLocus(GffLocus* loc, const char* pre=NULL);
 
 class GffLocus:public GSeg {
 public:
-    int gseq_id; //id of underlying genomic sequence
-    int locus_num;
+    long int gseq_id; //id of underlying genomic sequence
+    long int locus_num;
     bool is_mrna;
     char strand;
     GffObj* t_maxcov;  //transcript with maximum coverage (for main "ref" transcript)
@@ -392,7 +392,7 @@ public:
     GArray<GSeg> mexons; //list of merged exons in this region
     GList<GStr> gene_names;
     GList<GStr> gene_ids;
-    int v; //user flag/data
+    long int v; //user flag/data
    /*
    bool operator==(GffLocus& d){
        return (gseq_id==d.gseq_id && strand==d.strand && start==d.start && end==d.end);
@@ -414,7 +414,7 @@ public:
          }
     const char* get_descr() {
        if (gene_names.Count()>0) {
-          for (int i=0;i<gene_names.Count();i++) {
+          for (long int i=0;i<gene_names.Count();i++) {
             const char* gn=getGeneDescr(gene_names.First()->chars());
             if (gn!=NULL) return gn;
             }
@@ -448,7 +448,7 @@ public:
            if (is_t) {
              start=t->exons.First()->start;
              end=t->exons.Last()->end;
-             for (int i=0;i<t->exons.Count();i++) {
+             for (long int i=0;i<t->exons.Count();i++) {
                seg.start=t->exons[i]->start;
                seg.end=t->exons[i]->end;
                mexons.Add(seg);
@@ -473,34 +473,34 @@ public:
         }
     }
 
-    void print(FILE *f, int idxfirstvalid, GStr& locname, GStr& loctrack) {
+    void print(FILE *f, long int idxfirstvalid, GStr& locname, GStr& loctrack) {
         const char* gseqname=NULL;
         if (rnas.Count()>0) gseqname=rnas[0]->getGSeqName();
         else gseqname=gfs[0]->getGSeqName();
-        fprintf(f,"%s\t%s\tlocus\t%d\t%d\t.\t%c\t.\tID=%s",
+        fprintf(f,"%s\t%s\tlocus\t%ld\t%ld\t.\t%c\t.\tID=%s",
                    gseqname, loctrack.chars(), this->start, this->end, this->strand,
                     locname.chars());
         //const char* loc_gname=loc.getGeneName();
         if (this->gene_names.Count()>0) { //print all gene names associated to this locus
              fprintf(f, ";genes=%s",this->gene_names.First()->chars());
-             for (int i=1;i<this->gene_names.Count();i++) {
+             for (long int i=1;i<this->gene_names.Count();i++) {
                fprintf(f, ",%s",this->gene_names[i]->chars());
              }
         }
         if (this->gene_ids.Count()>0) { //print all GeneIDs names associated to this locus
              fprintf(f, ";geneIDs=%s",this->gene_ids.First()->chars());
-             for (int i=1;i<this->gene_ids.Count();i++) {
+             for (long int i=1;i<this->gene_ids.Count();i++) {
                fprintf(f, ",%s",this->gene_ids[i]->chars());
              }
         }
         if (idxfirstvalid>=0) {
-        	GVec<int> tidx; //set of printable (non-discarded) rnas indexes
-        	for (int i=idxfirstvalid;i<this->rnas.Count();i++)
+        	GVec<long int> tidx; //set of printable (non-discarded) rnas indexes
+        	for (long int i=idxfirstvalid;i<this->rnas.Count();i++)
         		if (((GTData*)this->rnas[i]->uptr)->replaced_by==NULL)
         			tidx.Add(i);
         	if (tidx.Count()>0) {
                fprintf(f, ";transcripts=%s",this->rnas[tidx[0]]->getID());
-               for (int i=1;i<tidx.Count();i++)
+               for (long int i=1;i<tidx.Count();i++)
                  fprintf(f, ",%s",this->rnas[tidx[i]]->getID());
         	}
         }
@@ -510,14 +510,14 @@ public:
    void addMerge(GffLocus& locus, GffObj* lnkrna) {
      //add all the elements of the other locus (merging)
      //-- merge mexons
-     GArray<int> ovlexons(true,true); //list of locus.mexons indexes overlapping existing mexons
-     int i=0; //index of first mexons with a merge
-     int j=0; //index current mrna exon
+     GArray<long int> ovlexons(true,true); //list of locus.mexons indexes overlapping existing mexons
+     long int i=0; //index of first mexons with a merge
+     long int j=0; //index current mrna exon
      while (i<mexons.Count() && j<locus.mexons.Count()) {
-    	 uint istart=mexons[i].start;
-    	 uint iend=mexons[i].end;
-    	 uint jstart=locus.mexons[j].start;
-    	 uint jend=locus.mexons[j].end;
+    	 uint64 istart=mexons[i].start;
+    	 uint64 iend=mexons[i].end;
+    	 uint64 jstart=locus.mexons[j].start;
+    	 uint64 jend=locus.mexons[j].end;
     	 if (iend<jstart) { i++; continue; }
     	 if (jend<istart) { j++; continue; }
     	 ovlexons.Add(j);
@@ -527,7 +527,7 @@ public:
 			 mexons[i].end=jend;
 			 //now this could overlap the next mexon(s), so we have to merge them all
 			 while (i<mexons.Count()-1 && mexons[i].end>mexons[i+1].start) {
-				 uint nextend=mexons[i+1].end;
+				 uint64 nextend=mexons[i+1].end;
 				 mexons.Delete(i+1);
 				 if (nextend>mexons[i].end) {
 					 mexons[i].end=nextend;
@@ -539,17 +539,17 @@ public:
      }
      //-- add the rest of the non-overlapping mexons:
      GSeg seg;
-     for (int i=0;i<locus.mexons.Count();i++) {
+     for (long int i=0;i<locus.mexons.Count();i++) {
             seg.start=locus.mexons[i].start;
             seg.end=locus.mexons[i].end;
             if (!ovlexons.Exists(i)) mexons.Add(seg);
      }
      // -- add locus.rnas
-     for (int i=0;i<locus.rnas.Count();i++) {
+     for (long int i=0;i<locus.rnas.Count();i++) {
           ((GTData*)(locus.rnas[i]->uptr))->locus=this;
           if (locus.rnas[i]!=lnkrna) rnas.Add(locus.rnas[i]);
      }
-     for (int i=0;i<locus.gfs.Count();i++) {
+     for (long int i=0;i<locus.gfs.Count();i++) {
           ((GTData*)(locus.gfs[i]->uptr))->locus=this;
           if (locus.gfs[i]!=lnkrna) gfs.Add(locus.gfs[i]);
      }
@@ -564,8 +564,8 @@ public:
 
     bool add_gfobj(GffObj* t, bool adj) {
         //if (rnas.Count()==0) return true; //? should never be called on an empty locus
-    	uint t_start=t->start;
-    	uint t_end=t->end;
+    	uint64 t_start=t->start;
+    	uint64 t_end=t->end;
     	if (adj) {
     		t_start--;
     		t_end++;
@@ -580,14 +580,14 @@ public:
         		t->exons.First()->start--;
         		t->exons.Last()->end++;
         	}
-			int i=0; //index of first mexons with a merge
-			int j=0; //index current t exon
-			GArray<int> ovlexons(true,true); //list of mrna exon indexes overlapping mexons
+			long int i=0; //index of first mexons with a merge
+			long int j=0; //index current t exon
+			GArray<long int> ovlexons(true,true); //list of mrna exon indexes overlapping mexons
 			while (i<mexons.Count() && j<t->exons.Count()) {
-				uint istart=mexons[i].start;
-				uint iend=mexons[i].end;
-				uint jstart=t->exons[j]->start;
-				uint jend=t->exons[j]->end;
+				uint64 istart=mexons[i].start;
+				uint64 iend=mexons[i].end;
+				uint64 jstart=t->exons[j]->start;
+				uint64 jend=t->exons[j]->end;
 				if (iend<jstart) { i++; continue; }
 				if (jend<istart) { j++; continue; }
 				//exon overlap found if we're here:
@@ -599,7 +599,7 @@ public:
 					mexons[i].end=jend;
 					//now this could overlap the next mexon(s), so we have to merge them all
 					while (i<mexons.Count()-1 && mexons[i].end>mexons[i+1].start) {
-						uint nextend=mexons[i+1].end;
+						uint64 nextend=mexons[i+1].end;
 						mexons.Delete(i+1);
 						if (nextend>mexons[i].end) {
 							mexons[i].end=nextend;
@@ -617,7 +617,7 @@ public:
 	        if (hasovl) {
 	            GSeg seg;
 	             //add the rest of the non-overlapping exons
-	            for (int i=0;i<t->exons.Count();i++) {
+	            for (long int i=0;i<t->exons.Count();i++) {
 	                seg.start=t->exons[i]->start;
 	                seg.end=t->exons[i]->end;
 	                if (!ovlexons.Exists(i)) mexons.Add(seg);
@@ -629,11 +629,11 @@ public:
 	       }
         } else {
         	//gene overlap check
-			uint jstart=t->start;
-			uint jend=t->end;
-        	for (int i=0;i<mexons.Count();++i) {
-				uint istart=mexons[i].start;
-				uint iend=mexons[i].end;
+			uint64 jstart=t->start;
+			uint64 jend=t->end;
+        	for (long int i=0;i<mexons.Count();++i) {
+				uint64 istart=mexons[i].start;
+				uint64 iend=mexons[i].end;
 				if (iend<jstart) continue;
 				if (istart>jend) break;
 				//exon overlap found:
@@ -644,7 +644,7 @@ public:
 					mexons[i].end=jend;
 					//now this could overlap the next mexon(s), so we have to merge them all
 					while (i<mexons.Count()-1 && mexons[i].end>mexons[i+1].start) {
-						uint nextend=mexons[i+1].end;
+						uint64 nextend=mexons[i+1].end;
 						mexons.Delete(i+1);
 						if (nextend>mexons[i].end) {
 							mexons[i].end=nextend;
@@ -681,9 +681,9 @@ public:
 };
 
 
-int gseqCmpName(const pointer p1, const pointer p2);
+long int gseqCmpName(const pointer p1, const pointer p2);
 
-GenomicSeqData* getGSeqData(GList<GenomicSeqData>& seqdata, int gseq_id);
+GenomicSeqData* getGSeqData(GList<GenomicSeqData>& seqdata, long int gseq_id);
 
 class GSpliceSite {
  public:
@@ -705,7 +705,7 @@ class GSpliceSite {
       }
     }
 
-  GSpliceSite(const char* intron, int intronlen, bool getAcceptor, bool revc=false) {
+  GSpliceSite(const char* intron, long int intronlen, bool getAcceptor, bool revc=false) {
     nt[2]=0;
     if (intron==NULL || intronlen==0)
        GError("Error: invalid intron or intron len for GSpliceSite()!\n");
@@ -755,7 +755,7 @@ class GffLoader {
   GffNames* names;
   CIntronList intronList; // collect introns for -j output
   union {
-	  unsigned int options;
+	  unsigned long int options;
 	  struct {
 		bool transcriptsOnly:1;
 		bool gene2exon:1;
@@ -829,7 +829,7 @@ class GffLoader {
   }
   void clearHeaderLines() {
 	  if (headerLines.Count()>0) {
-		  for (int i=0;i<headerLines.Count();i++) {
+		  for (long int i=0;i<headerLines.Count();i++) {
 			  GFREE(headerLines[i]);
 			  headerLines[i]=NULL;
 		  }
@@ -842,16 +842,16 @@ class GffLoader {
 
 };
 
-void printFasta(FILE* f, GStr* defline, const char* seq, int seqlen=-1, bool useStar=false);
+void printFasta(FILE* f, GStr* defline, const char* seq, long int seqlen=-1, bool useStar=false);
 
 //void printTabFormat(FILE* f, GffObj* t);
 
 //"position" a given coordinate x within a list of transcripts sorted by their start (lowest)
-//coordinate, using quick-search; the returned int is the list index of the closest *higher*
+//coordinate, using quick-search; the returned long int is the list index of the closest *higher*
 //GffObj - i.e. starting right *ABOVE* the given coordinate
 //Convention: returns -1 if there is no such GffObj (i.e. last GffObj starts below x)
-int qsearch_rnas(uint x, GList<GffObj>& rnas);
-int qsearch_gloci(uint x, GList<GffLocus>& loci);
+long int qsearch_rnas(uint64 x, GList<GffObj>& rnas);
+long int qsearch_gloci(uint64 x, GList<GffLocus>& loci);
 
 GffObj* redundantTranscripts(GffObj& ti, GffObj&  tj, bool matchAllIntrons=true, bool fuzzSpan=false);
 

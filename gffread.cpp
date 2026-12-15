@@ -4,7 +4,7 @@
 #define __STDC_FORMAT_MACROS
 #include <inttypes.h>
 
-#define VERSION "0.12.9"
+#define VERSION "0.12.8"
 
 #define USAGE "gffread v" VERSION ". Usage:\n\
 gffread [-g <genomic_seqs_fasta> | <dir>] [-s <seq_info.fsize>] \n\
@@ -154,7 +154,7 @@ bool BEDinput=false;
 bool TLFinput=false;
 
 //bool protmap=false;
-//int maxintron=999000000;
+//long int maxintron=999000000;
 //bool mergeCloseExons=false;
 //range filter:
 
@@ -170,7 +170,7 @@ void loadIDlist(FILE* f, GStrSet<> & idhash) {
       if (line[0]=='#') continue; //skip comments
       GDynArray<char*> ids;
       strsplit(line, ids);
-      for (uint i=0;i<ids.Count();i++) {
+      for (uint64 i=0;i<ids.Count();i++) {
     	  if (strlen(ids[i])>0)
     		  idhash.Add(ids[i]);
       }
@@ -196,7 +196,7 @@ void loadSeqInfo(FILE* f, GHash<SeqInfo*> &si) {
       if (*p!=0) { *p=0;p++; }
       while (*p==' ' || *p=='\t') p++;
       if (*p!=0) text=p; //else text remains NULL
-      int len=0;
+      long int len=0;
       if (!parseInt(lenstr,len)) {
          GMessage("Warning: could not parse sequence length: %s %s\n",
                   id, lenstr);
@@ -302,7 +302,7 @@ void openfw(FILE* &f, GArgs& args, char opt) {
 
 void printGff3Header(FILE* f, GArgs& args) {
   if (gffloader.keepGff3Comments) {
-	for (int i=0;i<gffloader.headerLines.Count();i++) {
+	for (long int i=0;i<gffloader.headerLines.Count();i++) {
 		fprintf(f, "%s\n", gffloader.headerLines[i]);
 	}
   } else {
@@ -314,7 +314,7 @@ void printGff3Header(FILE* f, GArgs& args) {
 
 void printGSeqHeader(FILE* f, GenomicSeqData* gdata) {
 if (f && gffloader.keepGff3Comments && gdata->seqreg_start>0 && gdata->seqreg_end>0)
-	 fprintf(f, "##sequence-region %s %d %d\n", gdata->gseq_name,
+	 fprintf(f, "##sequence-region %s %ld %ld\n", gdata->gseq_name,
 			 gdata->seqreg_start, gdata->seqreg_end);
 
 }
@@ -331,7 +331,7 @@ void processGffComment(const char* cmline, GfList* gflst) {
   if (s.nextToken(w) && w=="sequence-region") {
 	 GStr chr, wend;
 	 if (s.nextToken(chr) && s.nextToken(w) && s.nextToken(wend)) {
-		 int gseq_id=gffloader.names->gseqs.addName(chr.chars());
+		 long int gseq_id=gffloader.names->gseqs.addName(chr.chars());
 		 if (gseq_id>=0) {
 			 GenomicSeqData* gseqdata=getGSeqData(g_data, gseq_id);
 			 gseqdata->seqreg_start=w.asInt();
@@ -348,7 +348,7 @@ void processGffComment(const char* cmline, GfList* gflst) {
  }
 }
 
-void printGffObj(FILE* f, GffObj* gfo, GStr& locname, GffPrintMode exonPrinting, int& out_counter) {
+void printGffObj(FILE* f, GffObj* gfo, GStr& locname, GffPrintMode exonPrinting, long int& out_counter) {
     GffObj& t=*gfo;
     GTData* tdata=(GTData*)(t.uptr);
     if (tdata->replaced_by!=NULL || !T_PRINTABLE(t.udata)) return;
@@ -373,7 +373,7 @@ void printGffObj(FILE* f, GffObj* gfo, GStr& locname, GffPrintMode exonPrinting,
     t.printGxf(f, exonPrinting, tracklabel, NULL, decodeChars);
 }
 
-void printAsTable(FILE* f, GffObj* gfo, int* out_counter=NULL) {
+void printAsTable(FILE* f, GffObj* gfo, long int* out_counter=NULL) {
     GffObj& t=*gfo;
     GTData* tdata=(GTData*)(t.uptr);
     if (tdata->replaced_by!=NULL || !T_PRINTABLE(t.udata)) return;
@@ -412,7 +412,7 @@ int main(int argc, char* argv[]) {
     "sort-alpha;keep-genes;w-nocds;attrs=;w-add=;ids=;nids=;jmatch=;gtf;keep-comments;keep-exon-attrs;force-exons;t-adopt;gene2exon;"
     "ignore-locus;no-pseudo;table=sort-by=hvOUNHPWCVJMKQYTDARSZFGLEBm:g:i:r:s:l:t:o:u:w:x:y:j:d:");
  args.printError(USAGE, true);
- int numfiles = args.startNonOpt();
+ long int numfiles = args.startNonOpt();
  if (args.getOpt("version")) {
     printf(VERSION"\n");
     exit(0);
@@ -645,7 +645,7 @@ int main(int argc, char* argv[]) {
  //useBadCDS=useBadCDS || (fgtfok==NULL && fgtfbad==NULL && f_y==NULL && f_x==NULL);
 
  //GList<GffObj> gfkept(false,true); //unsorted, free items on delete
- int out_counter=0; //number of records printed
+ long int out_counter=0; //number of records printed
 
  if (fmtGTF)
 	 exonPrinting = gffloader.forceExons ? pgtfBoth : pgtfAny;
@@ -700,7 +700,7 @@ int main(int argc, char* argv[]) {
 	 uint64 f_bases=0;
 	 uint64 r_bases=0;
 	 uint64 u_bases=0;
-	 for (int g=0;g<g_data.Count();g++) {
+	 for (long int g=0;g<g_data.Count();g++) {
 		 f_bases+=g_data[g]->f_bases;
 		 r_bases+=g_data[g]->r_bases;
 		 u_bases+=g_data[g]->u_bases;
@@ -717,19 +717,19 @@ int main(int argc, char* argv[]) {
  bool firstGff3Print=fmtGFF3;
  if (gffloader.doCluster) {
    //grouped in loci
-   for (int g=0;g<g_data.Count();g++) {
+   for (long int g=0;g<g_data.Count();g++) {
      GenomicSeqData* gdata=g_data[g];
      bool firstGSeqHeader=fmtGFF3;
      if (f_out && fmtGFF3 && gffloader.keepGff3Comments && gdata->seqreg_start>0)
-    	 fprintf(f_out, "##sequence-region %s %d %d\n", gdata->gseq_name,
+    	 fprintf(f_out, "##sequence-region %s %ld %ld\n", gdata->gseq_name,
     			 gdata->seqreg_start, gdata->seqreg_end);
-     for (int l=0;l<gdata->loci.Count();l++) {
+     for (long int l=0;l<gdata->loci.Count();l++) {
        bool firstLocusPrint=true;
        GffLocus& loc=*(gdata->loci[l]);
        //check all non-replaced transcripts in this locus:
-       //int numvalid=0;
-       //int idxfirstvalid=-1;
-       for (int i=0;i<loc.rnas.Count();i++) {
+       //long int numvalid=0;
+       //long int idxfirstvalid=-1;
+       for (long int i=0;i<loc.rnas.Count();i++) {
          GffObj& t=*(loc.rnas[i]);
          GTData* tdata=(GTData*)(t.uptr);
          if (tdata->replaced_by!=NULL) {
@@ -761,13 +761,13 @@ int main(int argc, char* argv[]) {
          */
        } //for each transcript
 
-       int rnas_i=0;
+       long int rnas_i=0;
        //if (idxfirstvalid>=0) rnas_i=idxfirstvalid;
-       int gfs_i=0;
+       long int gfs_i=0;
        if (f_out) {
            GStr locname("RLOC_");
            locname.appendfmt("%08d",loc.locus_num);
-           //GMessage("Locus: %s (%d-%d), %d rnas, %d gfs\n", locname.chars(), loc.start, loc.end,
+           //GMessage("Locus: %s (%ld-%ld), %ld rnas, %ld gfs\n", locname.chars(), loc.start, loc.end,
            //	   loc.rnas.Count(), loc.gfs.Count());
 		   while (gfs_i<loc.gfs.Count() || rnas_i<loc.rnas.Count()) {
 			   if (gfs_i<loc.gfs.Count() && (rnas_i>=loc.rnas.Count() ||
@@ -808,12 +808,12 @@ int main(int argc, char* argv[]) {
    } //if Clustering enabled
   else { //no clustering
    //not grouped into loci, print the rnas with their parents, if any
-   //int numvalid=0;
-   for (int g=0;g<g_data.Count();g++) {
+   //long int numvalid=0;
+   for (long int g=0;g<g_data.Count();g++) {
      GenomicSeqData* gdata=g_data[g];
      bool firstGSeqHeader=fmtGFF3;
-     int gfs_i=0;
-     for (int m=0;m<gdata->rnas.Count();m++) {
+     long int gfs_i=0;
+     for (long int m=0;m<gdata->rnas.Count();m++) {
         GffObj& t=*(gdata->rnas[m]);
         if (f_out && (fmtGFF3 || fmtTable)) {
          //print other non-transcript (gene?) feature that might be there before t
